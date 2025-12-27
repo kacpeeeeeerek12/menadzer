@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="pl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menedżer Finansów</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .transaction-item {
+      transition: all 0.2s ease;
+    }
+    
+    .transaction-item:hover {
+      transform: translateX(4px);
+    }
+    
+    .modal-backdrop {
+      backdrop-filter: blur(12px);
+    }
+    
+    .modal-content {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(25px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .settings-modal-content {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(25px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      max-height: 85%;
+      overflow-y: auto;
+    }
+    
+    .toggle-switch {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .toggle-dot {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .color-circle {
+      animation: popIn 0.3s ease-out backwards;
+      transition: all 0.2s ease;
+    }
+    
+    .color-circle:hover {
+      transform: scale(1.15);
+    }
+    
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.3);
+      }
+      50% {
+        transform: scale(1.1);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    
+    .tab-btn {
+      transition: all 0.3s ease;
+    }
+    
+    .tab-btn.active {
+      transform: translateY(-2px);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto"></div>
+  <script>
+    const colorSchemes = {
+      'niebieski': {
+        light: { bg: '#e0f2fe', surface: '#ffffff', text: '#1e3a8a', primary: '#3b82f6', secondary: '#60a5fa', buttonText: '#ffffff' },
+        dark: { bg: '#1e293b', surface: '#334155', text: '#e0f2fe', primary: '#60a5fa', secondary: '#3b82f6', buttonText: '#0f172a' }
+      },
+      'ciemny-niebieski': {
+        light: { bg: '#dbeafe', surface: '#ffffff', text: '#1e40af', primary: '#1e40af', secondary: '#3b82f6', buttonText: '#ffffff' },
+        dark: { bg: '#0c4a6e', surface: '#075985', text: '#dbeafe', primary: '#0ea5e9', secondary: '#38bdf8', buttonText: '#ffffff' }
+      },
+      'rozowy': {
+        light: { bg: '#fce7f3', surface: '#ffffff', text: '#9f1239', primary: '#ec4899', secondary: '#f472b6', buttonText: '#ffffff' },
+        dark: { bg: '#4c0519', surface: '#831843', text: '#fce7f3', primary: '#ec4899', secondary: '#f472b6', buttonText: '#ffffff' }
+      },
+      'jasny-rozowy': {
+        light: { bg: '#fff1f2', surface: '#ffffff', text: '#881337', primary: '#fda4af', secondary: '#fecdd3', buttonText: '#881337' },
+        dark: { bg: '#500724', surface: '#9f1239', text: '#fff1f2', primary: '#fda4af', secondary: '#fb7185', buttonText: '#ffffff' }
+      },
+      'pomaranczowy': {
+        light: { bg: '#ffedd5', surface: '#ffffff', text: '#9a3412', primary: '#f97316', secondary: '#fb923c', buttonText: '#ffffff' },
+        dark: { bg: '#431407', surface: '#7c2d12', text: '#ffedd5', primary: '#f97316', secondary: '#fb923c', buttonText: '#ffffff' }
+      },
+      'zolty': {
+        light: { bg: '#fef9c3', surface: '#ffffff', text: '#854d0e', primary: '#eab308', secondary: '#facc15', buttonText: '#854d0e' },
+        dark: { bg: '#422006', surface: '#713f12', text: '#fef9c3', primary: '#eab308', secondary: '#facc15', buttonText: '#422006' }
+      },
+      'oliwkowy': {
+        light: { bg: '#ecfccb', surface: '#ffffff', text: '#3f6212', primary: '#84cc16', secondary: '#a3e635', buttonText: '#3f6212' },
+        dark: { bg: '#1a2e05', surface: '#365314', text: '#ecfccb', primary: '#84cc16', secondary: '#a3e635', buttonText: '#1a2e05' }
+      },
+      'zielony': {
+        light: { bg: '#d1fae5', surface: '#ffffff', text: '#065f46', primary: '#10b981', secondary: '#34d399', buttonText: '#ffffff' },
+        dark: { bg: '#022c22', surface: '#064e3b', text: '#d1fae5', primary: '#10b981', secondary: '#34d399', buttonText: '#ffffff' }
+      },
+      'turkusowy': {
+        light: { bg: '#ccfbf1', surface: '#ffffff', text: '#115e59', primary: '#14b8a6', secondary: '#2dd4bf', buttonText: '#ffffff' },
+        dark: { bg: '#042f2e', surface: '#134e4a', text: '#ccfbf1', primary: '#14b8a6', secondary: '#2dd4bf', buttonText: '#ffffff' }
+      },
+      'fioletowy': {
+        light: { bg: '#e9d5ff', surface: '#ffffff', text: '#6b21a8', primary: '#a855f7', secondary: '#c084fc', buttonText: '#ffffff' },
+        dark: { bg: '#2e1065', surface: '#581c87', text: '#e9d5ff', primary: '#a855f7', secondary: '#c084fc', buttonText: '#ffffff' }
+      },
+      'sliwkowy': {
+        light: { bg: '#f3e8ff', surface: '#ffffff', text: '#5b21b6', primary: '#8b5cf6', secondary: '#a78bfa', buttonText: '#ffffff' },
+        dark: { bg: '#2e1065', surface: '#4c1d95', text: '#f3e8ff', primary: '#8b5cf6', secondary: '#a78bfa', buttonText: '#ffffff' }
+      },
+      'bezowy': {
+        light: { bg: '#f5f1ea', surface: '#ffffff', text: '#5c4a3a', primary: '#a67c52', secondary: '#c19a6b', buttonText: '#ffffff' },
+        dark: { bg: '#3d322a', surface: '#5c4a3a', text: '#f5f1ea', primary: '#c19a6b', secondary: '#d4b896', buttonText: '#1a1410' }
+      },
+      'szary': {
+        light: { bg: '#f3f4f6', surface: '#ffffff', text: '#1f2937', primary: '#6b7280', secondary: '#9ca3af', buttonText: '#ffffff' },
+        dark: { bg: '#111827', surface: '#1f2937', text: '#f3f4f6', primary: '#6b7280', secondary: '#9ca3af', buttonText: '#ffffff' }
+      },
+      'czarno-bialy': {
+        light: { bg: '#ffffff', surface: '#f9fafb', text: '#000000', primary: '#000000', secondary: '#6b7280', buttonText: '#ffffff' },
+        dark: { bg: '#000000', surface: '#111827', text: '#ffffff', primary: '#ffffff', secondary: '#9ca3af', buttonText: '#000000' }
+      }
+    };
+
+    const defaultConfig = {
+      background_color: "#e0f2fe",
+      surface_color: "#ffffff",
+      text_color: "#1e3a8a",
+      primary_action_color: "#3b82f6",
+      secondary_action_color: "#60a5fa",
+      button_text_color: "#ffffff",
+      font_family: "system-ui",
+      font_size: 16,
+      app_title: "Menedżer Finansów",
+      login_button_text: "Zaloguj się",
+      register_button_text: "Zarejestruj się",
+      add_income_label: "Dodaj kwotę",
+      add_expense_label: "Wydaj pieniądze"
+    };
+
+    let allRecords = [];
+    let currentUser = null;
+    let isLoading = false;
+    let userSettings = { darkMode: false, colorScheme: 'niebieski', requirePasswordForHistory: false };
+    let activeTab = 'personalization';
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allRecords = data;
+        if (currentUser) {
+          const userRecord = allRecords.find(r => 
+            r.type === 'user' && r.firstName === currentUser.firstName && r.lastName === currentUser.lastName
+          );
+          if (userRecord) {
+            currentUser = userRecord;
+          }
+          
+          const userSettingsRecord = allRecords.find(r => 
+            r.type === 'settings' && r.firstName === currentUser.firstName && r.lastName === currentUser.lastName
+          );
+          if (userSettingsRecord) {
+            userSettings.darkMode = userSettingsRecord.darkMode || false;
+            userSettings.colorScheme = userSettingsRecord.colorScheme || 'niebieski';
+            userSettings.requirePasswordForHistory = userSettingsRecord.requirePasswordForHistory || false;
+          }
+          applyColorScheme();
+          renderDashboard();
+        }
+      }
+    };
+
+    function applyColorScheme() {
+      const scheme = colorSchemes[userSettings.colorScheme];
+      const colors = userSettings.darkMode ? scheme.dark : scheme.light;
+      
+      const config = window.elementSdk.config;
+      config.background_color = colors.bg;
+      config.surface_color = colors.surface;
+      config.text_color = colors.text;
+      config.primary_action_color = colors.primary;
+      config.secondary_action_color = colors.secondary;
+      config.button_text_color = colors.buttonText;
+      
+      window.elementSdk.setConfig({
+        background_color: colors.bg,
+        surface_color: colors.surface,
+        text_color: colors.text,
+        primary_action_color: colors.primary,
+        secondary_action_color: colors.secondary,
+        button_text_color: colors.buttonText
+      });
+    }
+
+    async function onConfigChange(config) {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'system-ui, -apple-system, sans-serif';
+      const baseSize = config.font_size || defaultConfig.font_size;
+      
+      const app = document.getElementById('app');
+      app.style.backgroundColor = config.background_color || defaultConfig.background_color;
+      app.style.color = config.text_color || defaultConfig.text_color;
+      app.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      const surfaces = document.querySelectorAll('.surface');
+      surfaces.forEach(surface => {
+        surface.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+      });
+      
+      const modalContents = document.querySelectorAll('.modal-content, .settings-modal-content');
+      modalContents.forEach(modal => {
+        const rgb = hexToRgb(config.surface_color || defaultConfig.surface_color);
+        modal.style.backgroundColor = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.75)`;
+      });
+      
+      const primaryButtons = document.querySelectorAll('.primary-button');
+      primaryButtons.forEach(button => {
+        button.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+        button.style.color = config.button_text_color || defaultConfig.button_text_color;
+        button.style.fontSize = `${baseSize}px`;
+      });
+      
+      const secondaryButtons = document.querySelectorAll('.secondary-button');
+      secondaryButtons.forEach(button => {
+        button.style.color = config.secondary_action_color || defaultConfig.secondary_action_color;
+        button.style.fontSize = `${baseSize * 0.875}px`;
+      });
+      
+      const titles = document.querySelectorAll('.title');
+      titles.forEach(title => {
+        title.style.fontSize = `${baseSize * 2}px`;
+      });
+      
+      const subtitles = document.querySelectorAll('.subtitle');
+      subtitles.forEach(subtitle => {
+        subtitle.style.fontSize = `${baseSize * 1.5}px`;
+      });
+      
+      const labels = document.querySelectorAll('label');
+      labels.forEach(label => {
+        label.style.fontSize = `${baseSize * 0.875}px`;
+      });
+      
+      const bodyText = document.querySelectorAll('.body-text');
+      bodyText.forEach(text => {
+        text.style.fontSize = `${baseSize}px`;
+      });
+      
+      const appTitle = document.querySelector('.app-title');
+      if (appTitle) {
+        appTitle.textContent = config.app_title || defaultConfig.app_title;
+      }
+      
+      const loginBtn = document.querySelector('.login-btn-text');
+      if (loginBtn) {
+        loginBtn.textContent = config.login_button_text || defaultConfig.login_button_text;
+      }
+      
+      const registerBtn = document.querySelector('.register-btn-text');
+      if (registerBtn) {
+        registerBtn.textContent = config.register_button_text || defaultConfig.register_button_text;
+      }
+      
+      const addIncomeLabel = document.querySelector('.add-income-label');
+      if (addIncomeLabel) {
+        addIncomeLabel.textContent = config.add_income_label || defaultConfig.add_income_label;
+      }
+      
+      const addExpenseLabel = document.querySelector('.add-expense-label');
+      if (addExpenseLabel) {
+        addExpenseLabel.textContent = config.add_expense_label || defaultConfig.add_expense_label;
+      }
+    }
+
+    function hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+      } : { r: 255, g: 255, b: 255 };
+    }
+
+    async function saveUserSettings() {
+      const existingSettings = allRecords.find(r => 
+        r.type === 'settings' && r.firstName === currentUser.firstName && r.lastName === currentUser.lastName
+      );
+      
+      if (existingSettings) {
+        existingSettings.darkMode = userSettings.darkMode;
+        existingSettings.colorScheme = userSettings.colorScheme;
+        existingSettings.requirePasswordForHistory = userSettings.requirePasswordForHistory;
+        await window.dataSdk.update(existingSettings);
+      } else {
+        const result = await window.dataSdk.create({
+          id: Date.now().toString(),
+          type: 'settings',
+          firstName: currentUser.firstName,
+          lastName: currentUser.lastName,
+          darkMode: userSettings.darkMode,
+          colorScheme: userSettings.colorScheme,
+          requirePasswordForHistory: userSettings.requirePasswordForHistory,
+          createdAt: new Date().toISOString()
+        });
+        if (!result.isOk) {
+          showError('Błąd zapisywania ustawień');
+        }
+      }
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+            }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => {
+              config.surface_color = value;
+              window.elementSdk.setConfig({ surface_color: value });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          },
+          {
+            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => {
+              config.primary_action_color = value;
+              window.elementSdk.setConfig({ primary_action_color: value });
+            }
+          },
+          {
+            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+            set: (value) => {
+              config.secondary_action_color = value;
+              window.elementSdk.setConfig({ secondary_action_color: value });
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => {
+            config.font_family = value;
+            window.elementSdk.setConfig({ font_family: value });
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => {
+            config.font_size = value;
+            window.elementSdk.setConfig({ font_size: value });
+          }
+        }
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["app_title", config.app_title || defaultConfig.app_title],
+        ["login_button_text", config.login_button_text || defaultConfig.login_button_text],
+        ["register_button_text", config.register_button_text || defaultConfig.register_button_text],
+        ["add_income_label", config.add_income_label || defaultConfig.add_income_label],
+        ["add_expense_label", config.add_expense_label || defaultConfig.add_expense_label]
+      ]);
+    }
+
+    function showLoading(button) {
+      isLoading = true;
+      button.disabled = true;
+      button.style.opacity = '0.6';
+      button.style.cursor = 'not-allowed';
+      const originalText = button.textContent;
+      button.textContent = 'Ładowanie...';
+      return originalText;
+    }
+
+    function hideLoading(button, originalText) {
+      isLoading = false;
+      button.disabled = false;
+      button.style.opacity = '1';
+      button.style.cursor = 'pointer';
+      button.textContent = originalText;
+    }
+
+    function showError(message) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-4 right-4 surface px-6 py-3 rounded-lg shadow-lg fade-in';
+      toast.style.backgroundColor = '#ef4444';
+      toast.style.color = '#ffffff';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function showSuccess(message) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-4 right-4 surface px-6 py-3 rounded-lg shadow-lg fade-in';
+      toast.style.backgroundColor = '#10b981';
+      toast.style.color = '#ffffff';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function renderAuthPage(isLogin = false) {
+      const config = window.elementSdk.config;
+      const app = document.getElementById('app');
+      
+      app.innerHTML = `
+        <div class="min-h-full flex items-center justify-center p-6">
+          <div class="surface rounded-xl shadow-lg p-8 w-full max-w-md fade-in">
+            <h1 class="title app-title text-center mb-6 font-bold">${config.app_title || defaultConfig.app_title}</h1>
+            
+            <form id="authForm" class="space-y-4">
+              <div>
+                <label for="firstName" class="block mb-2 font-medium">Imię</label>
+                <input type="text" id="firstName" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none transition-colors body-text" style="border-color: #3b82f6;">
+              </div>
+              
+              <div>
+                <label for="lastName" class="block mb-2 font-medium">Nazwisko</label>
+                <input type="text" id="lastName" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none transition-colors body-text" style="border-color: #3b82f6;">
+              </div>
+              
+              ${!isLogin ? `
+              <div>
+                <label for="age" class="block mb-2 font-medium">Wiek</label>
+                <input type="number" id="age" required min="1" max="150"
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none transition-colors body-text" style="border-color: #3b82f6;">
+              </div>
+              ` : ''}
+              
+              <div>
+                <label for="password" class="block mb-2 font-medium">Hasło</label>
+                <input type="password" id="password" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none transition-colors body-text" style="border-color: #3b82f6;">
+              </div>
+              
+              <button type="submit" class="primary-button w-full py-3 px-6 rounded-lg font-semibold transition-all hover:scale-105">
+                <span class="${isLogin ? 'login-btn-text' : 'register-btn-text'}">
+                  ${isLogin ? (config.login_button_text || defaultConfig.login_button_text) : (config.register_button_text || defaultConfig.register_button_text)}
+                </span>
+              </button>
+            </form>
+            
+            <button id="toggleBtn" class="secondary-button w-full mt-4 py-2 px-6 rounded-lg font-medium transition-colors hover:underline">
+              ${isLogin ? 'Nie masz konta? Zarejestruj się' : 'Masz już konto? Zaloguj się'}
+            </button>
+          </div>
+        </div>
+      `;
+      
+      onConfigChange(config);
+      
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = showLoading(submitBtn);
+        
+        const firstName = document.getElementById('firstName').value;
+        const lastName = document.getElementById('lastName').value;
+        const password = document.getElementById('password').value;
+        const age = !isLogin ? parseInt(document.getElementById('age').value) : null;
+        
+        if (isLogin) {
+          const user = allRecords.find(r => 
+            r.type === 'user' && 
+            r.firstName === firstName && 
+            r.lastName === lastName && 
+            r.password === password
+          );
+          
+          if (user) {
+            currentUser = user;
+            hideLoading(submitBtn, originalText);
+            renderDashboard();
+          } else {
+            hideLoading(submitBtn, originalText);
+            showError('Nieprawidłowe dane logowania');
+          }
+        } else {
+          const existingUser = allRecords.find(r => 
+            r.type === 'user' && 
+            r.firstName === firstName && 
+            r.lastName === lastName
+          );
+          
+          if (existingUser) {
+            hideLoading(submitBtn, originalText);
+            showError('Użytkownik już istnieje');
+            return;
+          }
+          
+          const result = await window.dataSdk.create({
+            id: Date.now().toString(),
+            type: 'user',
+            firstName,
+            lastName,
+            age,
+            password,
+            createdAt: new Date().toISOString()
+          });
+          
+          if (result.isOk) {
+            hideLoading(submitBtn, originalText);
+            showSuccess('Konto utworzone! Teraz się zaloguj.');
+            renderAuthPage(true);
+          } else {
+            hideLoading(submitBtn, originalText);
+            showError('Błąd rejestracji');
+          }
+        }
+      });
+      
+      document.getElementById('toggleBtn').addEventListener('click', () => {
+        renderAuthPage(!isLogin);
+      });
+    }
+
+    function updateHistorySection() {
+      const transactionsList = document.getElementById('transactionsList');
+      if (!transactionsList) return;
+      
+      const userTransactions = allRecords.filter(r => 
+        r.type === 'transaction' && r.firstName === currentUser.firstName && r.lastName === currentUser.lastName
+      );
+      
+      if (userSettings.requirePasswordForHistory) {
+        transactionsList.innerHTML = `
+          <button id="showHistoryBtn" class="primary-button w-full py-4 px-6 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all">
+            🔒 Wyświetl Historię
+          </button>
+        `;
+        
+        const showHistoryBtn = document.getElementById('showHistoryBtn');
+        if (showHistoryBtn) {
+          showHistoryBtn.addEventListener('click', () => {
+            const passwordVerifyModal = document.getElementById('passwordVerifyModal');
+            passwordVerifyModal.style.display = 'flex';
+          });
+        }
+      } else {
+        transactionsList.innerHTML = userTransactions.length === 0 ? 
+          '<p class="body-text text-center py-8" style="opacity: 0.5;">Brak transakcji</p>' :
+          userTransactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(t => `
+            <div class="transaction-item flex justify-between items-center p-4 rounded-lg" style="background-color: rgba(59, 130, 246, 0.1);">
+              <div>
+                <p class="body-text font-medium">${t.description}</p>
+                <p class="text-sm" style="opacity: 0.6;">${new Date(t.createdAt).toLocaleDateString('pl-PL')}</p>
+              </div>
+              <p class="body-text font-bold" style="color: ${t.transactionType === 'income' ? '#10b981' : '#ef4444'}">
+                ${t.transactionType === 'income' ? '+' : '-'}${t.amount.toFixed(2)} zł
+              </p>
+            </div>
+          `).join('');
+      }
+    }
+
+    function renderDashboard() {
+      const config = window.elementSdk.config;
+      const app = document.getElementById('app');
+      
+      const userTransactions = allRecords.filter(r => 
+        r.type === 'transaction' && r.firstName === currentUser.firstName && r.lastName === currentUser.lastName
+      );
+      
+      const balance = userTransactions.reduce((sum, t) => {
+        return sum + (t.transactionType === 'income' ? t.amount : -t.amount);
+      }, 0);
+      
+      const hasSecondPassword = currentUser.secondPassword && currentUser.secondPassword.trim() !== '';
+      
+      app.innerHTML = `
+        <div class="min-h-full p-6">
+          <div class="max-w-2xl mx-auto">
+            <div class="flex justify-between items-center mb-8">
+              <div>
+                <h1 class="title app-title font-bold">${config.app_title || defaultConfig.app_title}</h1>
+                <p class="body-text mt-2">Cześć, ${currentUser.firstName}!</p>
+              </div>
+              <div class="flex gap-3 items-center">
+                <button id="settingsBtn" class="secondary-button p-2 rounded-lg font-medium hover:scale-110 transition-all" title="Ustawienia">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+                <button id="logoutBtn" class="secondary-button px-6 py-2 rounded-lg font-medium">
+                  Wyloguj
+                </button>
+              </div>
+            </div>
+            
+            <div class="surface rounded-xl p-8 mb-6 text-center fade-in shadow-lg">
+              <p class="body-text mb-2">Twoje saldo</p>
+              <p class="subtitle font-bold" style="color: ${balance >= 0 ? '#10b981' : '#ef4444'}">
+                ${balance.toFixed(2)} zł
+              </p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8">
+              <button id="openIncomeBtn" class="primary-button py-4 px-6 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all">
+                + Dodaj przychód
+              </button>
+              <button id="openExpenseBtn" class="primary-button py-4 px-6 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all">
+                - Zapisz wydatek
+              </button>
+            </div>
+            
+            <div class="surface rounded-xl p-6 fade-in shadow-lg">
+              <h2 class="subtitle font-semibold mb-6">Historia</h2>
+              <div id="transactionsList" class="space-y-3">
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Modal ustawień -->
+        <div id="settingsModal" class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4" style="z-index: 1000;">
+          <div class="settings-modal-content rounded-xl p-6 w-full max-w-lg fade-in shadow-2xl">
+            <h2 class="subtitle font-semibold mb-6">⚙️ Ustawienia</h2>
+            
+            <!-- Zakładki -->
+            <div class="flex gap-2 mb-6" style="border-bottom: 2px solid rgba(255,255,255,0.2);">
+              <button id="tabPersonalization" class="tab-btn flex-1 py-3 px-4 font-medium rounded-t-lg active" style="background-color: rgba(59, 130, 246, 0.2);">
+                🎨 Personalizacja
+              </button>
+              <button id="tabPrivacy" class="tab-btn flex-1 py-3 px-4 font-medium rounded-t-lg" style="background-color: transparent;">
+                🔒 Prywatność
+              </button>
+            </div>
+            
+            <!-- Zawartość Personalizacji -->
+            <div id="personalizationContent" class="space-y-6">
+              <div>
+                <label class="flex items-center justify-between cursor-pointer p-3 rounded-lg hover:bg-opacity-10" style="background-color: rgba(255,255,255,0.05);">
+                  <span class="body-text font-medium">Tryb ciemny</span>
+                  <div class="relative">
+                    <input type="checkbox" id="darkModeToggle" class="sr-only" ${userSettings.darkMode ? 'checked' : ''}>
+                    <div class="toggle-switch w-14 h-8 rounded-full" style="background-color: ${userSettings.darkMode ? '#3b82f6' : '#cbd5e1'};">
+                      <div class="toggle-dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full shadow-md" style="transform: translateX(${userSettings.darkMode ? '24px' : '0'});"></div>
+                    </div>
+                  </div>
+                </label>
+              </div>
+              
+              <div>
+                <p class="body-text font-medium mb-4">Schemat graficzny</p>
+                <div class="grid grid-cols-5 gap-3">
+                  ${Object.keys(colorSchemes).map((schemeName, index) => {
+                    const scheme = colorSchemes[schemeName];
+                    const displayColor = userSettings.darkMode ? scheme.dark.primary : scheme.light.primary;
+                    const isSelected = userSettings.colorScheme === schemeName;
+                    let displayName = schemeName.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+                    if (schemeName === 'jasny-rozowy') displayName = 'Jasny Różany';
+                    if (schemeName === 'zolty') displayName = 'Żółty';
+                    if (schemeName === 'bezowy') displayName = 'Beżowy';
+                    return `
+                      <div class="flex flex-col items-center gap-2" style="animation-delay: ${index * 0.05}s;">
+                        <button class="color-circle w-12 h-12 rounded-full shadow-lg ${isSelected ? 'ring-4 ring-offset-2' : ''}" 
+                                data-scheme="${schemeName}"
+                                title="${displayName}"
+                                style="background-color: ${displayColor}; ring-color: ${displayColor};">
+                        </button>
+                        <span class="text-xs text-center" style="opacity: 0.7;">${displayName}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+            
+            <!-- Zawartość Prywatności -->
+            <div id="privacyContent" class="space-y-6 hidden">
+              <div>
+                <label class="flex items-center justify-between cursor-pointer p-3 rounded-lg hover:bg-opacity-10" style="background-color: rgba(255,255,255,0.05);">
+                  <div class="flex-1 pr-4">
+                    <span class="body-text font-medium block mb-1">Wymagaj hasła do historii</span>
+                    <span class="text-sm" style="opacity: 0.7;">Ponowne wpisanie hasła przy wyświetlaniu transakcji</span>
+                  </div>
+                  <div class="relative">
+                    <input type="checkbox" id="passwordHistoryToggle" class="sr-only" ${userSettings.requirePasswordForHistory ? 'checked' : ''}>
+                    <div class="toggle-switch w-14 h-8 rounded-full" style="background-color: ${userSettings.requirePasswordForHistory ? '#3b82f6' : '#cbd5e1'};">
+                      <div class="toggle-dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full shadow-md" style="transform: translateX(${userSettings.requirePasswordForHistory ? '24px' : '0'});"></div>
+                    </div>
+                  </div>
+                </label>
+              </div>
+              
+              <div class="p-4 rounded-lg" style="background-color: rgba(255,255,255,0.05);">
+                <div class="flex items-center justify-between mb-3">
+                  <div>
+                    <p class="body-text font-medium mb-1">Drugie hasło (zapasowe)</p>
+                    <p class="text-sm" style="opacity: 0.7;">Użyj w razie zapomnienia głównego hasła</p>
+                  </div>
+                  <span class="text-sm font-semibold px-3 py-1 rounded-full" style="background-color: ${hasSecondPassword ? '#10b981' : '#ef4444'}; color: white;">
+                    ${hasSecondPassword ? '✓ Ustawione' : 'Brak'}
+                  </span>
+                </div>
+                <button id="setSecondPasswordBtn" class="secondary-button w-full mt-3 py-2 px-4 rounded-lg font-medium hover:scale-105 transition-all">
+                  ${hasSecondPassword ? 'Zmień drugie hasło' : 'Ustaw drugie hasło'}
+                </button>
+              </div>
+            </div>
+            
+            <button id="closeSettingsModal" class="secondary-button w-full mt-6 py-3 px-4 rounded-lg font-semibold body-text hover:scale-105 transition-all">
+              Zamknij
+            </button>
+          </div>
+        </div>
+        
+        <!-- Modal ustawiania drugiego hasła -->
+        <div id="secondPasswordModal" class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4" style="z-index: 1001;">
+          <div class="modal-content rounded-xl p-6 w-full max-w-md fade-in shadow-2xl">
+            <h2 class="subtitle font-semibold mb-4">🔐 ${hasSecondPassword ? 'Zmień' : 'Ustaw'} drugie hasło</h2>
+            <form id="secondPasswordForm" class="space-y-4">
+              <div>
+                <label for="confirmMainPassword" class="block mb-2">Potwierdź główne hasło</label>
+                <input type="password" id="confirmMainPassword" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div>
+                <label for="newSecondPassword" class="block mb-2">Nowe drugie hasło</label>
+                <input type="password" id="newSecondPassword" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div>
+                <label for="confirmSecondPassword" class="block mb-2">Potwierdź drugie hasło</label>
+                <input type="password" id="confirmSecondPassword" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div class="flex gap-3">
+                <button type="submit" class="primary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Zapisz
+                </button>
+                <button type="button" id="closeSecondPasswordModal" class="secondary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Anuluj
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Modal przychodu -->
+        <div id="incomeModal" class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4" style="z-index: 1000;">
+          <div class="modal-content rounded-xl p-6 w-full max-w-md fade-in shadow-2xl">
+            <h2 class="subtitle font-semibold mb-4 add-income-label">${config.add_income_label || defaultConfig.add_income_label}</h2>
+            <form id="incomeForm" class="space-y-4">
+              <div>
+                <label for="incomeAmount" class="block mb-2">Kwota (zł)</label>
+                <input type="number" id="incomeAmount" required step="0.01" min="0.01"
+                  class="w-full px-4 py-2 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div>
+                <label for="incomeDesc" class="block mb-2">Z czego?</label>
+                <input type="text" id="incomeDesc" required
+                  class="w-full px-4 py-2 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div class="flex gap-3">
+                <button type="submit" class="primary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Dodaj
+                </button>
+                <button type="button" id="closeIncomeModal" class="secondary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Anuluj
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Modal wydatku -->
+        <div id="expenseModal" class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4" style="z-index: 1000;">
+          <div class="modal-content rounded-xl p-6 w-full max-w-md fade-in shadow-2xl">
+            <h2 class="subtitle font-semibold mb-4 add-expense-label">${config.add_expense_label || defaultConfig.add_expense_label}</h2>
+            <form id="expenseForm" class="space-y-4">
+              <div>
+                <label for="expenseAmount" class="block mb-2">Kwota (zł)</label>
+                <input type="number" id="expenseAmount" required step="0.01" min="0.01"
+                  class="w-full px-4 py-2 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div>
+                <label for="expenseDesc" class="block mb-2">Na co?</label>
+                <input type="text" id="expenseDesc" required
+                  class="w-full px-4 py-2 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+              </div>
+              <div class="flex gap-3">
+                <button type="submit" class="primary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Zapisz
+                </button>
+                <button type="button" id="closeExpenseModal" class="secondary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Anuluj
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Modal weryfikacji hasła do historii -->
+        <div id="passwordVerifyModal" class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4" style="z-index: 1001;">
+          <div class="modal-content rounded-xl p-6 w-full max-w-md fade-in shadow-2xl">
+            <h2 class="subtitle font-semibold mb-4">🔒 Weryfikacja hasła</h2>
+            <form id="verifyPasswordForm" class="space-y-4">
+              <div>
+                <label for="verifyPassword" class="block mb-2">Wprowadź swoje hasło</label>
+                <input type="password" id="verifyPassword" required
+                  class="w-full px-4 py-3 rounded-lg border-2 focus:outline-none body-text" style="border-color: #3b82f6;">
+                <p class="text-sm mt-2" style="opacity: 0.6;">Możesz użyć głównego lub drugiego hasła</p>
+              </div>
+              <div class="flex gap-3">
+                <button type="submit" class="primary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Weryfikuj
+                </button>
+                <button type="button" id="closePasswordVerifyModal" class="secondary-button flex-1 py-2 px-4 rounded-lg font-semibold body-text">
+                  Anuluj
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Modal historii transakcji -->
+        <div id="historyModal" class="modal-backdrop fixed inset-0 hidden items-center justify-center p-4" style="z-index: 1001;">
+          <div class="modal-content rounded-xl p-6 w-full max-w-2xl fade-in shadow-2xl" style="max-height: 80%; overflow-y: auto;">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="subtitle font-semibold">📊 Historia transakcji</h2>
+              <button id="closeHistoryModal" class="secondary-button px-4 py-2 rounded-lg font-medium">
+                Zamknij
+              </button>
+            </div>
+            <div id="historyModalContent" class="space-y-3">
+            </div>
+          </div>
+        </div>
+      `;
+      
+      onConfigChange(config);
+      updateHistorySection();
+      
+      const incomeModal = document.getElementById('incomeModal');
+      const expenseModal = document.getElementById('expenseModal');
+      const settingsModal = document.getElementById('settingsModal');
+      const passwordVerifyModal = document.getElementById('passwordVerifyModal');
+      const historyModal = document.getElementById('historyModal');
+      const secondPasswordModal = document.getElementById('secondPasswordModal');
+      
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        currentUser = null;
+        renderAuthPage(true);
+      });
+      
+      document.getElementById('settingsBtn').addEventListener('click', () => {
+        settingsModal.style.display = 'flex';
+        activeTab = 'personalization';
+        updateTabDisplay();
+      });
+      
+      document.getElementById('closeSettingsModal').addEventListener('click', () => {
+        settingsModal.style.display = 'none';
+      });
+      
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) {
+          settingsModal.style.display = 'none';
+        }
+      });
+      
+      document.getElementById('tabPersonalization').addEventListener('click', () => {
+        activeTab = 'personalization';
+        updateTabDisplay();
+      });
+      
+      document.getElementById('tabPrivacy').addEventListener('click', () => {
+        activeTab = 'privacy';
+        updateTabDisplay();
+      });
+      
+      function updateTabDisplay() {
+        const personalizationTab = document.getElementById('tabPersonalization');
+        const privacyTab = document.getElementById('tabPrivacy');
+        const personalizationContent = document.getElementById('personalizationContent');
+        const privacyContent = document.getElementById('privacyContent');
+        
+        if (activeTab === 'personalization') {
+          personalizationTab.style.backgroundColor = 'rgba(59, 130, 246, 0.2)';
+          personalizationTab.classList.add('active');
+          privacyTab.style.backgroundColor = 'transparent';
+          privacyTab.classList.remove('active');
+          personalizationContent.classList.remove('hidden');
+          privacyContent.classList.add('hidden');
+        } else {
+          privacyTab.style.backgroundColor = 'rgba(59, 130, 246, 0.2)';
+          privacyTab.classList.add('active');
+          personalizationTab.style.backgroundColor = 'transparent';
+          personalizationTab.classList.remove('active');
+          privacyContent.classList.remove('hidden');
+          personalizationContent.classList.add('hidden');
+        }
+      }
+      
+      document.getElementById('darkModeToggle').addEventListener('change', async (e) => {
+        userSettings.darkMode = e.target.checked;
+        await saveUserSettings();
+        applyColorScheme();
+        renderDashboard();
+      });
+      
+      document.getElementById('passwordHistoryToggle').addEventListener('change', async (e) => {
+        userSettings.requirePasswordForHistory = e.target.checked;
+        await saveUserSettings();
+        const toggle = e.target.nextElementSibling;
+        const dot = toggle.querySelector('.toggle-dot');
+        toggle.style.backgroundColor = e.target.checked ? '#3b82f6' : '#cbd5e1';
+        dot.style.transform = e.target.checked ? 'translateX(24px)' : 'translateX(0)';
+        showSuccess(e.target.checked ? 'Ochrona hasłem włączona' : 'Ochrona hasłem wyłączona');
+        updateHistorySection();
+      });
+      
+      document.getElementById('setSecondPasswordBtn').addEventListener('click', () => {
+        secondPasswordModal.style.display = 'flex';
+      });
+      
+      document.getElementById('closeSecondPasswordModal').addEventListener('click', () => {
+        secondPasswordModal.style.display = 'none';
+        document.getElementById('secondPasswordForm').reset();
+      });
+      
+      secondPasswordModal.addEventListener('click', (e) => {
+        if (e.target === secondPasswordModal) {
+          secondPasswordModal.style.display = 'none';
+          document.getElementById('secondPasswordForm').reset();
+        }
+      });
+      
+      document.getElementById('secondPasswordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = showLoading(submitBtn);
+        
+        const mainPasswordConfirm = document.getElementById('confirmMainPassword').value;
+        const newSecondPass = document.getElementById('newSecondPassword').value;
+        const confirmSecondPass = document.getElementById('confirmSecondPassword').value;
+        
+        if (mainPasswordConfirm !== currentUser.password) {
+          hideLoading(submitBtn, originalText);
+          showError('Nieprawidłowe główne hasło');
+          return;
+        }
+        
+        if (newSecondPass !== confirmSecondPass) {
+          hideLoading(submitBtn, originalText);
+          showError('Drugie hasła nie pasują do siebie');
+          return;
+        }
+        
+        if (newSecondPass === currentUser.password) {
+          hideLoading(submitBtn, originalText);
+          showError('Drugie hasło musi różnić się od głównego');
+          return;
+        }
+        
+        if (newSecondPass.length < 3) {
+          hideLoading(submitBtn, originalText);
+          showError('Drugie hasło musi mieć co najmniej 3 znaki');
+          return;
+        }
+        
+        currentUser.secondPassword = newSecondPass;
+        const result = await window.dataSdk.update(currentUser);
+        
+        if (result.isOk) {
+          hideLoading(submitBtn, originalText);
+          showSuccess('Drugie hasło zapisane!');
+          secondPasswordModal.style.display = 'none';
+          document.getElementById('secondPasswordForm').reset();
+          renderDashboard();
+        } else {
+          hideLoading(submitBtn, originalText);
+          showError('Błąd podczas zapisywania drugiego hasła');
+        }
+      });
+      
+      document.querySelectorAll('.color-circle').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const clickedBtn = e.target.closest('.color-circle');
+          userSettings.colorScheme = clickedBtn.dataset.scheme;
+          await saveUserSettings();
+          applyColorScheme();
+          renderDashboard();
+        });
+      });
+      
+      document.getElementById('openIncomeBtn').addEventListener('click', () => {
+        incomeModal.style.display = 'flex';
+      });
+      
+      document.getElementById('openExpenseBtn').addEventListener('click', () => {
+        expenseModal.style.display = 'flex';
+      });
+      
+      document.getElementById('closeIncomeModal').addEventListener('click', () => {
+        incomeModal.style.display = 'none';
+        document.getElementById('incomeForm').reset();
+      });
+      
+      document.getElementById('closeExpenseModal').addEventListener('click', () => {
+        expenseModal.style.display = 'none';
+        document.getElementById('expenseForm').reset();
+      });
+      
+      incomeModal.addEventListener('click', (e) => {
+        if (e.target === incomeModal) {
+          incomeModal.style.display = 'none';
+          document.getElementById('incomeForm').reset();
+        }
+      });
+      
+      expenseModal.addEventListener('click', (e) => {
+        if (e.target === expenseModal) {
+          expenseModal.style.display = 'none';
+          document.getElementById('expenseForm').reset();
+        }
+      });
+      
+      document.getElementById('closePasswordVerifyModal').addEventListener('click', () => {
+        passwordVerifyModal.style.display = 'none';
+        document.getElementById('verifyPasswordForm').reset();
+      });
+      
+      passwordVerifyModal.addEventListener('click', (e) => {
+        if (e.target === passwordVerifyModal) {
+          passwordVerifyModal.style.display = 'none';
+          document.getElementById('verifyPasswordForm').reset();
+        }
+      });
+      
+      document.getElementById('verifyPasswordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const password = document.getElementById('verifyPassword').value;
+        
+        const isMainPassword = password === currentUser.password;
+        const isSecondPassword = currentUser.secondPassword && password === currentUser.secondPassword;
+        
+        if (isMainPassword || isSecondPassword) {
+          passwordVerifyModal.style.display = 'none';
+          document.getElementById('verifyPasswordForm').reset();
+          
+          const historyModalContent = document.getElementById('historyModalContent');
+          historyModalContent.innerHTML = userTransactions.length === 0 ? 
+            '<p class="body-text text-center py-8" style="opacity: 0.5;">Brak transakcji</p>' :
+            userTransactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).map(t => `
+              <div class="transaction-item flex justify-between items-center p-4 rounded-lg" style="background-color: rgba(59, 130, 246, 0.1);">
+                <div>
+                  <p class="body-text font-medium">${t.description}</p>
+                  <p class="text-sm" style="opacity: 0.6;">${new Date(t.createdAt).toLocaleDateString('pl-PL')}</p>
+                </div>
+                <p class="body-text font-bold" style="color: ${t.transactionType === 'income' ? '#10b981' : '#ef4444'}">
+                  ${t.transactionType === 'income' ? '+' : '-'}${t.amount.toFixed(2)} zł
+                </p>
+              </div>
+            `).join('');
+          
+          historyModal.style.display = 'flex';
+        } else {
+          showError('Nieprawidłowe hasło');
+          document.getElementById('verifyPassword').value = '';
+        }
+      });
+      
+      document.getElementById('closeHistoryModal').addEventListener('click', () => {
+        historyModal.style.display = 'none';
+      });
+      
+      historyModal.addEventListener('click', (e) => {
+        if (e.target === historyModal) {
+          historyModal.style.display = 'none';
+        }
+      });
+      
+      document.getElementById('incomeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = showLoading(submitBtn);
+        
+        if (allRecords.filter(r => r.type === 'transaction').length >= 999) {
+          hideLoading(submitBtn, originalText);
+          showError('Osiągnięto limit 999 transakcji. Usuń stare transakcje.');
+          return;
+        }
+        
+        const amount = parseFloat(document.getElementById('incomeAmount').value);
+        const description = document.getElementById('incomeDesc').value;
+        
+        const result = await window.dataSdk.create({
+          id: Date.now().toString(),
+          type: 'transaction',
+          firstName: currentUser.firstName,
+          lastName: currentUser.lastName,
+          amount,
+          description,
+          transactionType: 'income',
+          createdAt: new Date().toISOString()
+        });
+        
+        if (result.isOk) {
+          hideLoading(submitBtn, originalText);
+          showSuccess('Przychód dodany!');
+          e.target.reset();
+          incomeModal.style.display = 'none';
+        } else {
+          hideLoading(submitBtn, originalText);
+          showError('Błąd podczas dodawania przychodu');
+        }
+      });
+      
+      document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = showLoading(submitBtn);
+        
+        if (allRecords.filter(r => r.type === 'transaction').length >= 999) {
+          hideLoading(submitBtn, originalText);
+          showError('Osiągnięto limit 999 transakcji. Usuń stare transakcje.');
+          return;
+        }
+        
+        const amount = parseFloat(document.getElementById('expenseAmount').value);
+        const description = document.getElementById('expenseDesc').value;
+        
+        const result = await window.dataSdk.create({
+          id: Date.now().toString(),
+          type: 'transaction',
+          firstName: currentUser.firstName,
+          lastName: currentUser.lastName,
+          amount,
+          description,
+          transactionType: 'expense',
+          createdAt: new Date().toISOString()
+        });
+        
+        if (result.isOk) {
+          hideLoading(submitBtn, originalText);
+          showSuccess('Wydatek zapisany!');
+          e.target.reset();
+          expenseModal.style.display = 'none';
+        } else {
+          hideLoading(submitBtn, originalText);
+          showError('Błąd podczas zapisywania wydatku');
+        }
+      });
+    }
+
+    async function init() {
+      await window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+      
+      const result = await window.dataSdk.init(dataHandler);
+      if (!result.isOk) {
+        showError('Błąd inicjalizacji aplikacji');
+        return;
+      }
+      
+      renderAuthPage(false);
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b4a448070bf70c2',t:'MTc2Njg1MzcwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
